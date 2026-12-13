@@ -1,0 +1,642 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>制片台</title>
+<style>:root{box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<script>window.BOARD_GITHUB = {"owner":"JunyeZzzz","repo":"catcut-board","branch":"main","path":"data/db.json"};</script>
+<script src="runtime.js?v=mxld699g"></script>
+<script src="player.js?v=mxld699g"></script></head><body>
+<title>制片台</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* layout (see DESIGN.md): top = what needs you; strip = the beats; focus = SEE | DO | UNDERSTAND.
+   The DO column changes with the beat's state (review / decide / in progress / done); one primary button per state. */
+:root {
+  --bg: #eceef3; --panel: #ffffff; --panel2: #f5f6f9; --fg: #17161d; --muted: #696775; --line: #dcdee6;
+  --accent: #2a46c4; --accent-fg: #ffffff; --accent-soft: #e3e8fb;
+  --ok: #137a4a; --ok-bg: #dcf2e6; --wait: #a85704; --wait-bg: #fdebd4; --mute-bg: #e9e9ef; --bad: #b3261e;
+  --principle-bg: #f3ecdf; --principle-fg: #6d4310;
+  --f-ui: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --f-head: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111117; --panel: #1b1b23; --panel2: #23232d; --fg: #ecebf3; --muted: #a4a2b1; --line: #31313e;
+  --accent: #8ea2ff; --accent-fg: #111117; --accent-soft: #232b4f; --ok: #6ad6a2; --ok-bg: #163327; --wait: #ffb66d; --wait-bg: #3a2817; --mute-bg: #2a2a35; --bad: #ff8a80;
+  --principle-bg: #3a2f1f; --principle-fg: #f3cf98; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111117; --panel: #1b1b23; --panel2: #23232d; --fg: #ecebf3; --muted: #a4a2b1; --line: #31313e;
+  --accent: #8ea2ff; --accent-fg: #111117; --accent-soft: #232b4f; --ok: #6ad6a2; --ok-bg: #163327; --wait: #ffb66d; --wait-bg: #3a2817; --mute-bg: #2a2a35; --bad: #ff8a80;
+  --principle-bg: #3a2f1f; --principle-fg: #f3cf98; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-ui); font-size: 14px; line-height: 1.55; }
+.wrap { max-width: 1400px; margin: 0 auto; padding-block: 12px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 10px; }
+h1 { font-family: var(--f-head); font-size: 20px; font-weight: 900; margin: 0; letter-spacing: 0.04em; white-space: nowrap; }
+h2 { font-family: var(--f-head); font-size: 20px; font-weight: 900; margin: 0; text-wrap: balance; line-height: 1.3; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+button, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 8px; border-radius: 999px; white-space: nowrap; line-height: 18px; }
+.s-ok { color: var(--ok); background: var(--ok-bg); } .s-wait { color: var(--wait); background: var(--wait-bg); }
+.s-work { color: var(--accent); background: var(--accent-soft); } .s-mute { color: var(--muted); background: var(--mute-bg); }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); display: block; margin-bottom: 4px; }
+.linkbtn { background: none; border: none; color: var(--accent); font-weight: 700; padding: 0; }
+
+/* top: film · what needs you · queue */
+.bar { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 8px 14px; }
+.bar select { background: var(--panel2); border: 1px solid var(--line); padding: 2px 6px; border-radius: 6px; max-width: 240px; }
+.bar .needs { font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.bar .q { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); margin-right: 4px; vertical-align: 1px; }
+.dot.on { background: var(--ok); }
+
+/* strip */
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(158px, 1fr); gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; text-align: left; align-items: start; min-width: 0; position: relative; }
+.tile[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tile.need::after { content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--wait); }
+.tile img, .tile .ph { width: 46px; height: 82px; object-fit: cover; background: var(--panel2); display: block; border-radius: 3px; }
+.tile .tt { display: grid; gap: 3px; min-width: 0; }
+.tile .nm { font-weight: 700; font-size: 13px; line-height: 1.35; padding-right: 10px; }
+.tile.pick { padding-left: 26px; }
+.tile .tick { position: absolute; left: 6px; top: 6px; width: 15px; height: 15px; border: 1.5px solid var(--muted); border-radius: 4px; font-size: 11px; line-height: 13px; text-align: center; color: var(--accent-fg); }
+.tile.pick[aria-pressed="true"] .tick { background: var(--accent); border-color: var(--accent); }
+.tile.multi { grid-template-columns: minmax(0, 1fr); border-style: dashed; }
+.tile.multi[aria-pressed="true"] { border-style: solid; }
+.tile .sub { font-size: 12px; color: var(--muted); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* focus: SEE | DO | UNDERSTAND */
+.focus { display: grid; grid-template-columns: minmax(240px, 400px) minmax(0, 1fr); gap: 10px; align-items: start; }
+.col { padding: 14px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.col.see { position: sticky; top: 8px; }
+@media (max-width: 700px) { .focus { grid-template-columns: 1fr; } .col.see { position: static; } .col.see .media { max-height: 40vh; } .col.see .compare .media { max-height: 32vh; } }
+.media.live { overflow: hidden; }
+.media { width: 100%; aspect-ratio: 9 / 16; background: #000; object-fit: contain; display: block; border-radius: 4px; }
+.mediacap { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vers { display: flex; gap: 4px; flex-wrap: wrap; }
+.vers button { border: 1px solid var(--line); background: var(--panel); padding: 0 7px; font-size: 12px; border-radius: 4px; line-height: 20px; }
+.vers button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+.head { display: grid; gap: 4px; }
+.goal p { font-size: 15px; line-height: 1.6; }
+.goal .linkbtn { margin-left: 8px; }
+.head .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.big { font-size: 16px; line-height: 1.55; }
+.changed { background: var(--accent-soft); border-radius: 6px; padding: 10px 12px; font-size: 15px; line-height: 1.6; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { border: 1px solid var(--line); background: var(--panel); padding: 7px 16px; border-radius: 6px; font-weight: 700; font-size: 14px; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+textarea { width: 100%; min-height: 70px; resize: vertical; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; box-sizing: border-box; }
+.hint { font-size: 12px; color: var(--muted); }
+.options { display: grid; gap: 6px; }
+.opt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; background: var(--panel); }
+.opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.opt input { margin-top: 4px; }
+.opt b { font-size: 14px; }
+.opt .t { font-size: 13px; color: var(--muted); display: block; }
+.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 13px; }
+.steps li { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 8px; color: var(--muted); }
+.steps li.now { color: var(--fg); font-weight: 700; }
+.ans { font-size: 14px; background: var(--accent-soft); padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; }
+.prog { font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.rail { display: flex; flex-wrap: wrap; gap: 2px 4px; font-size: 11px; color: var(--muted); align-items: center; }
+.rail span.on { color: var(--accent); font-weight: 700; } .rail span.ok { color: var(--ok); }
+
+.chip { background: var(--principle-bg); color: var(--principle-fg); border: none; border-radius: 4px; padding: 0 6px; font-size: 11px; font-weight: 700; line-height: 18px; margin-right: 4px; }
+.obs { font-size: 12px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 8px; }
+.act { display: grid; gap: 10px; max-width: 760px; }
+.basis { display: grid; font-size: 13px; }
+.basis .br { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 10em 2.5em; gap: 4px 14px; padding: 7px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.basis .br.hd { border-top: none; padding-top: 0; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; }
+.basis .br.open { background: var(--accent-soft); margin-inline: -8px; padding-inline: 8px; border-radius: 6px; }
+.basis .did { color: var(--muted); }
+.basis .bc { color: var(--fg); font-weight: 500; }
+.basis .br:not(.hd) .bc::before { content: "因为 "; color: var(--muted); }
+.basis .linkbtn { text-align: right; }
+.fix { display: grid; gap: 6px; padding: 6px 0 10px; }
+@media (max-width: 700px) { .basis .br { grid-template-columns: minmax(0, 1fr) auto; } .basis .br.hd { display: none; } .basis .bc { grid-column: 1; grid-row: 2; } .basis .br > .linkbtn { grid-column: 2; grid-row: 2; } }
+.inherit { margin-top: 8px; }
+.hist { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
+.hist li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
+.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 2px; font-size: 13px; }
+.pickrow { display: grid; grid-template-columns: repeat(auto-fill, 84px); gap: 8px; }
+.pickrow figure { margin: 0; display: grid; gap: 3px; font-size: 12px; }
+.pickrow img, .pickrow .ph { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 4px; background: var(--panel2); }
+.picklist { display: grid; gap: 4px; font-size: 13px; }
+.ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+.ideas .chip { line-height: 24px; padding: 0 9px; font-size: 12px; }
+.bad { color: var(--bad); font-weight: 700; } .bad .dot { background: var(--bad); }
+.confirms { padding: 10px 14px; display: grid; gap: 8px; border-color: var(--wait); }
+.confirms .cf { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 8px; }
+.prog .ctl { display: inline-flex; gap: 10px; margin-left: auto; }
+.status-line { font-size: 12px; color: var(--muted); min-height: 1em; }
+</style>
+
+<div class="wrap">
+  <div class="bar box">
+    <h1>制片台</h1><select id="film" aria-label="片子"></select>
+    <div class="needs" id="needs" aria-live="polite"></div>
+    <div class="q" id="queue"></div>
+  </div>
+  <div class="confirms box" id="confirms" hidden></div>
+  <div class="strip" id="strip" role="toolbar" aria-label="分场"></div>
+  <div class="focus" id="focus"></div>
+  <p class="status-line" id="status">正在连接……</p>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v); } for (const c of kids.flat()) if (c != null && c !== false) n.append(c instanceof Node ? c : document.createTextNode(String(c))); return n; };
+const MEDIA_MAP = {"014d473ef88716ea0ae7fbcb401127b4":"media/014d473ef88716ea0ae7fbcb401127b4.jpg","02c1d0f3298192072d1e28961fc21d63":"media/02c1d0f3298192072d1e28961fc21d63.jpg","04e44071b5b64596d1df5fe03e7c5225":"media/04e44071b5b64596d1df5fe03e7c5225.jpg","125fe30d64e2c1c5ef8e2df633eac081":"media/125fe30d64e2c1c5ef8e2df633eac081.jpg","12970e41de13d09364a5137011263e4d":"media/12970e41de13d09364a5137011263e4d.jpg","20082fd62d1b6f357e5c62f172fcb3d1":"media/20082fd62d1b6f357e5c62f172fcb3d1.jpg","4bce4dcf035b88e6384a3b60cddaf2cc":"media/4bce4dcf035b88e6384a3b60cddaf2cc.jpg","4e6a56531ecfb3af876277d7dafa796e":"media/4e6a56531ecfb3af876277d7dafa796e.jpg","52ac3c3e583b387973283c0c118ca135":"media/52ac3c3e583b387973283c0c118ca135.jpg","701e67d0282d38e9d159f502ed7a3ee0":"media/701e67d0282d38e9d159f502ed7a3ee0.jpg","77c08cb031fe811260a4792b9570896e":"media/77c08cb031fe811260a4792b9570896e.jpg","86cf522a0f25c8400293f94e7a381e37":"media/86cf522a0f25c8400293f94e7a381e37.jpg","8925553549a20a51157adf54850fd844":"media/8925553549a20a51157adf54850fd844.jpg","b0ff33b337fc098f229307089dd69751":"media/b0ff33b337fc098f229307089dd69751.jpg","c0417a1eb707d94d1fff16fce75f0444":"media/c0417a1eb707d94d1fff16fce75f0444.jpg","e6d506b0d472cf515d8436e5e3e4f7e3":"media/e6d506b0d472cf515d8436e5e3e4f7e3.jpg","f539d5727904b03f64f7f2e6573d8aed":"media/f539d5727904b03f64f7f2e6573d8aed.jpg"};
+const safeUrl = (u) => typeof u === "string" ? (u.startsWith("https://") ? u : u.startsWith("/_blob/") ? (MEDIA_MAP[u.slice(7).split(/[?#]/)[0]] || "") : "") : "";
+const STATUS = { "待你看": "s-wait", "你已拍板": "s-work", "制作中": "s-work", "待验收": "s-wait", "通过": "s-ok" };
+const pill = (s) => el("span", { class: "pill " + (STATUS[s] || "s-mute"), text: s || "未开始" });
+/** append children, skipping null / false (DOM append would print "null") */
+const put = (n, ...k) => n.append(...k.flat().filter((x) => x != null && x !== false));
+const setStatus = (t) => { $("#status").textContent = t; };
+
+let db = null, comments = null, sample = null, canWrite = true, isOwner = true, confirms = [];
+let films = [], filmId = null, beats = [], principles = [], log = [], requests = [], agent = null;
+let unsubBeats = null, sel = null, archived = [];
+const drafts = {}, shown = {}, ui = { backOpen: false, fix: null, multi: false, picked: new Set() };
+
+// ---------------------------------------------------------------- state
+const hhmm = () => new Date().toTimeString().slice(0, 5);
+const REQ_PILL = { "排队": "s-wait", "处理中": "s-work", "待验收": "s-wait", "完成": "s-ok", "已回答": "s-ok", "已合并": "s-mute", "已撤回": "s-mute", "失败": "s-mute", "待分类": "s-mute" };
+const onBeat = (r, id) => r.film === filmId && (r.beat === id || (r.beats || []).includes(id));
+const reqsOf = (id) => requests.filter((r) => onBeat(r, id)).sort((a, b) => (a.created < b.created ? 1 : -1));
+const activeReq = (id) => reqsOf(id).find((r) => r.status === "排队" || r.status === "处理中" || r.status === "待分类");
+const queueOrder = () => requests.filter((r) => r.status === "排队" || r.status === "处理中").sort((a, b) => (b.status === "处理中") - (a.status === "处理中") || (b.priority || 0) - (a.priority || 0) || (a.created < b.created ? -1 : 1));
+const minsAgo = (iso) => iso ? (Date.now() - Date.parse(iso)) / 60000 : Infinity;
+const agentOnline = () => minsAgo(agent?.lastSeen) < 40;
+const hm = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toTimeString().slice(0, 5); };
+/** what the director does with this beat right now */
+const modeOf = (b) => b.status === "待验收" ? "review" : activeReq(b.id) || b.status === "你已拍板" || b.status === "制作中" ? "working" : b.status === "通过" ? "done" : "decide";
+const needs = () => beats.filter((b) => ["review", "decide"].includes(modeOf(b)));
+const RANK = { review: 0, decide: 1, working: 2, done: 3 };
+const nextNeed = (after) => { const n = needs().sort((a, b) => RANK[modeOf(a)] - RANK[modeOf(b)] || a.order - b.order).filter((b) => b.id !== after); return n[0]?.id || null; };
+const pickDefault = () => nextNeed(null) || beats[0]?.id || "film";
+
+// ---------------------------------------------------------------- top bar
+function renderBar() {
+  const sl = $("#film"); sl.replaceChildren(...films.map((f) => el("option", { value: f.id, text: f.name }))); if (filmId) sl.value = filmId;
+  const f = films.find((x) => x.id === filmId);
+  const rv = beats.filter((b) => modeOf(b) === "review"), dc = beats.filter((b) => modeOf(b) === "decide");
+  const jump = (b) => el("button", { class: "linkbtn", type: "button", text: `分场 ${b.order}`, onclick: () => select(b.id) });
+  const list = (arr) => arr.flatMap((b, i) => [i ? "、" : "", jump(b)]);
+  $("#needs").replaceChildren(); put($("#needs"), rv.length || dc.length ? el("b", { text: "需要你：" }) : el("span", { class: "muted", text: "现在没有要你处理的。" }),
+    rv.length ? el("span", {}, `验收 `, ...list(rv)) : null, dc.length ? el("span", {}, `拍板 `, ...list(dc)) : null);
+  const stIdx = (f?.stages || []).findIndex((s) => s.name === f?.current);
+  const q = queueOrder(), working = requests.find((r) => r.status === "处理中"), on = agentOnline();
+  $("#queue").replaceChildren(); put($("#queue"), 
+    f?.stages ? el("span", { class: "rail" }, f.stages.flatMap((s, i) => [i ? "›" : "", el("span", { class: i === stIdx ? "on" : s.status === "通过" ? "ok" : "", title: `${s.status}${s.note ? " · " + s.note : ""}`, text: s.name })])) : null,
+    window.claude?.local ? localLine(q) : [dutyLine(on, working, q), runnerLine()]);
+}
+
+/** the duty Claude (scheduled on the Windows PC) and the render Mac: alive or not, at a glance */
+function localLine(q) {
+  return el("span", { class: q.length ? "bad" : "" }, el("span", { class: "dot on" }), "GitHub 制片台 · 画面是 12-13 12:49 的代码",
+    q.length ? ` · 排队 ${q.length} 张：在 Claude 对话里说「处理制片台」` : "");
+}
+function dutyLine(on, working, q) {
+  const p = agent?.paused && minsAgo(agent.paused.until) < 0;
+  const txt = p ? "值班暂停（你正在和 Claude 聊）" : !agent?.lastSeen ? "值班还没上线" : on ? (working ? `值班正在做 ${working.beatTitle || "分场 " + working.beatOrder}` : `值班 ${hm(agent.lastSeen)} 查过`) + (agent.nextAt ? ` · 下次约 ${hm(agent.nextAt)}` : "")
+    : `值班掉线 ${Math.round(minsAgo(agent.lastSeen))} 分钟`;
+  return el("span", { class: on || p ? "" : "bad" }, el("span", { class: "dot" + (on ? " on" : "") }), txt, q.length ? ` · 排队 ${q.length}` : "");
+}
+function runnerLine() {
+  const r = agent?.runner; if (!r?.at) return null;
+  const age = minsAgo(r.at), low = r.freeGB != null && r.freeGB < 10, ok = age < 20 && !low;
+  return el("span", { class: ok ? "" : "bad", title: r.note || "" }, el("span", { class: "dot" + (ok ? " on" : "") }),
+    age >= 20 ? `渲染机 ${Math.round(age)} 分钟没心跳` : r.job ? `渲染机在做 ${r.job}` : "渲染机正常", r.freeGB != null ? ` · 剩 ${r.freeGB} GB` : "");
+}
+/** things the duty Claude may not do on its own (delete, download, install, big uploads, new outside assets...) wait here */
+function renderConfirms() {
+  const box = $("#confirms"), open = confirms.filter((c) => c.status === "待确认");
+  box.replaceChildren(); box.hidden = !open.length;
+  if (!open.length) return;
+  put(box, el("span", { class: "lbl", text: `等你确认（${open.length}）` }), open.map((c) => el("div", { class: "cf" },
+    el("div", {}, el("b", { text: c.text || "" }), c.detail ? el("div", { class: "small muted", text: c.detail }) : null),
+    canWrite ? el("div", { class: "actions" },
+      el("button", { class: "btn primary", type: "button", text: "同意", onclick: () => answerConfirm(c, "同意") }),
+      el("button", { class: "btn", type: "button", text: "不同意", onclick: () => answerConfirm(c, "不同意") })) : null)));
+}
+async function answerConfirm(c, a) {
+  try { await db.doc("confirms/" + c.id).update({ status: a, answeredAt: new Date().toISOString(), byOwner: isOwner }); } catch { setStatus("没保存成功，请稍后再试。"); }
+}
+
+// ---------------------------------------------------------------- strip
+const latest = (b) => (b.versions || [])[(b.versions || []).length - 1];
+function renderStrip() {
+  const f = films.find((x) => x.id === filmId), box = $("#strip"); box.replaceChildren();
+  if (f?.whole) put(box, el("button", { class: "tile", type: "button", "aria-pressed": sel === "film" && !ui.multi ? "true" : "false", onclick: () => select("film") },
+    el("div", { class: "ph" }), el("span", { class: "tt" }, el("span", { class: "nm", text: "整片" }), el("span", { class: "sub", text: "完整 10 秒和全片问题" }))));
+  for (const b of beats) {
+    const m = modeOf(b), r = activeReq(b.id), u = safeUrl(b.poster) || safeUrl(latest(b)?.url), on = ui.multi ? ui.picked.has(b.id) : sel === b.id;
+    put(box, el("button", { class: "tile" + (m === "review" || m === "decide" ? " need" : "") + (ui.multi ? " pick" : ""), type: "button", "aria-pressed": on ? "true" : "false",
+      onclick: () => { if (!ui.multi) return select(b.id); ui.picked.has(b.id) ? ui.picked.delete(b.id) : ui.picked.add(b.id); renderStrip(); renderFocus(); } },
+      ui.multi ? el("span", { class: "tick", "aria-hidden": "true", text: on ? "✓" : "" }) : null,
+      u ? el("img", { src: u, alt: "" }) : el("div", { class: "ph" }),
+      el("span", { class: "tt" }, el("span", { class: "nm", text: `${b.order} ${b.title}` }), el("span", {}, pill(r ? r.status : b.status)),
+        el("span", { class: "sub", text: b.chosen ? `方案 ${b.chosen}` : (b.effect || "") }))));
+  }
+  if (beats.length > 1 && canWrite) put(box, el("button", { class: "tile multi", type: "button", "aria-pressed": ui.multi ? "true" : "false",
+    onclick: () => { ui.multi = !ui.multi; ui.picked.clear(); if (ui.multi && sel && sel !== "film") ui.picked.add(sel); renderStrip(); renderFocus(); } },
+    el("span", { class: "tt" }, el("span", { class: "nm", text: ui.multi ? "退出多选" : "几段一起改" }),
+      el("span", { class: "sub", text: ui.multi ? "点选上面的分场" : "合并、一镜到底、调顺序、加减分场" }))));
+}
+
+// ---------------------------------------------------------------- SEE: this beat moving (a loop cut from the whole film), earlier versions one click away
+/** the light copy of the whole film for the page (whole.preview, ~1 MB) - the full-quality one (whole.url) only on request */
+const lightUrl = (f) => safeUrl(f?.whole?.preview) || safeUrl(f?.whole?.url);
+// the playing loop survives re-renders (data arrives in bursts; a new <video> would reload and restart every time)
+let liveClip = null;
+/** the composition a film plays from: films/<id>.comp, else the only one whose id matches the film id */
+const compOf = (f) => { const BP = window.BoardPlayer; if (!BP || !f) return null; const ids = BP.list().map((c) => c.id);
+  return f.comp && ids.includes(f.comp) ? BP.list().find((c) => c.id === f.comp) : BP.list().find((c) => c.id.toLowerCase() === String(f.id).toLowerCase()) || null; };
+/** a live Remotion player in a box; kept across re-renders (key = film + span + bundle version) */
+function livePlayer(f, span, opts = {}) {
+  const c = compOf(f); if (!c) return null;
+  const key = [f.id, c.id, span ? span.join(",") : "all", window.BoardPlayer.version, opts.controls ? "c" : ""].join("|");
+  const box = el("div", { class: "media live", "data-key": key, style: `aspect-ratio:${c.width}/${c.height}` });
+  const from = span ? Math.round(span[0] * c.fps) : 0, to = span ? Math.max(from, Math.round(span[1] * c.fps) - 1) : c.durationInFrames - 1;
+  box._player = window.BoardPlayer.mount(box, { comp: c.id, from, to, controls: !!opts.controls, loop: true, autoPlay: !opts.controls });
+  return box;
+}
+const dropPlayer = (n) => { try { n?._player?.unmount(); } catch {} };
+window.addEventListener("boardplayerreload", () => { dropPlayer(liveClip); dropPlayer(filmVid); liveClip = null; filmVid = null; setStatus(""); if (!typing()) renderFocus(); });
+window.addEventListener("boardbuilderror", (e) => setStatus("代码有错，播放器还停在上一版：" + String(e.detail || "").split("\n")[0]));
+function clip(f, span, poster) {
+  if (window.BoardPlayer && span) {
+    const c = compOf(f);
+    if (c) { const key = [f.id, c.id, span.join(","), window.BoardPlayer.version, ""].join("|");
+      if (liveClip?.dataset.key === key) return liveClip;
+      dropPlayer(liveClip); return (liveClip = livePlayer(f, span)); }
+  }
+  const u = lightUrl(f);
+  if (!u || !span) return null;
+  const key = u + "#" + span.join(",");
+  if (liveClip?.dataset.key === key) return liveClip;
+  const v = el("video", { class: "media", src: u + `#t=${span[0]},${span[1]}`, muted: "", autoplay: "", playsinline: "", preload: "auto", poster: safeUrl(poster) || null, "data-key": key });
+  v.muted = true; liveClip = v;
+  v.addEventListener("loadedmetadata", () => { v.currentTime = span[0]; v.play().catch(() => {}); });
+  v.addEventListener("timeupdate", () => { if (v.currentTime >= span[1] || v.currentTime < span[0] - 0.05) { v.currentTime = span[0]; v.play().catch(() => {}); } });
+  return v;
+}
+const still = (v) => safeUrl(v?.url) ? el("img", { class: "media", src: safeUrl(v.url), alt: v.caption || "" }) : el("div", { class: "media" });
+const roundOf = (v) => (v?.v || "").split(" ")[0];
+function seeCol(b, mode) {
+  const f = films.find((x) => x.id === filmId), span = b.detail?.span, vs = b.versions || [];
+  const box = el("div", { class: "col box see" });
+  const moving = clip(f, span, b.poster), idx = Math.min(shown[b.id] ?? -1, vs.length - 1);
+  if (mode === "review" && idx < 0) {
+    // side by side: this round moving | the last picture of the round before
+    const cur = roundOf(latest(b)), prev = [...vs].reverse().find((x) => roundOf(x) !== cur);
+    put(box, el("div", { class: "compare" },
+      el("div", {}, moving || still(latest(b)), el("p", { class: "mediacap", text: "这一版" })),
+      el("div", {}, prev ? still(prev) : el("div", { class: "media" }), el("p", { class: "mediacap", text: prev ? "上一版 · " + (prev.v || "") : "没有上一版" }))));
+  } else put(box, idx >= 0 ? still(vs[idx]) : (moving || still(latest(b))));
+  if (vs.length) put(box, el("div", { class: "vers", role: "group", "aria-label": "版本" },
+    el("button", { type: "button", "aria-pressed": idx < 0 ? "true" : "false", text: moving ? "▶ 动态" : "最新", onclick: () => { shown[b.id] = -1; renderFocus(); } }),
+    vs.map((x, i) => el("button", { type: "button", "aria-pressed": i === idx ? "true" : "false", text: x.v || `版本 ${i + 1}`, onclick: () => { shown[b.id] = i; renderFocus(); } }))),
+    idx >= 0 && vs[idx].caption ? el("p", { class: "mediacap", text: vs[idx].caption }) : null);
+  return box;
+}
+
+// ---------------------------------------------------------------- DO: one job per state
+function head(b) {
+  return el("div", { class: "head" }, el("div", { class: "meta" }, el("h2", { text: `分场 ${b.order}　${b.title}` }), pill(b.status), el("span", { class: "muted small num", text: b.span || "" })),
+    goalRow(b));
+}
+function noteBox(key, ph) {
+  const ta = el("textarea", { id: "note-" + key, placeholder: ph });
+  ta.value = drafts[key] ?? ""; if (!canWrite) ta.disabled = true;
+  ta.addEventListener("input", () => { drafts[key] = ta.value; });
+  return ta;
+}
+function progress(b) {
+  const r = activeReq(b.id);
+  if (!r) return null;
+  const pos = queueOrder().findIndex((x) => x.id === r.id);
+  const where = r.status === "排队" ? (pos > 0 ? `前面还有 ${pos} 张` : "下一个就是它") + (agentOnline() ? (agent?.nextAt ? `，值班约 ${hm(agent.nextAt)} 来接` : "") : "，值班上线后先做") : "";
+  const late = r.status === "处理中" && r.eta && minsAgo(r.eta) > 0;
+  const eta = r.status === "处理中" && r.eta ? el("span", { class: late ? "bad small" : "muted small", text: late ? `比预计（${hm(r.eta)}）慢了${r.slow ? "：" + r.slow : ""}` : `预计 ${hm(r.eta)} 完成` }) : null;
+  const ctl = r.status === "排队" && canWrite ? el("span", { class: "ctl" },
+    pos > 0 ? el("button", { class: "linkbtn small", type: "button", text: "先做这张", onclick: () => db.doc("requests/" + r.id).update({ priority: Date.now() }).catch(() => {}) }) : null,
+    el("button", { class: "linkbtn small", type: "button", text: "撤回", onclick: () => addStep(r, "你撤回了", { status: "已撤回" }).catch(() => {}) })) : null;
+  const steps = r.steps || [];
+  return el("div", {}, el("div", { class: "prog" }, el("span", { class: "lbl", text: "处理进度" }), el("span", { class: "pill " + (REQ_PILL[r.status] || "s-mute"), text: r.status }), where ? el("span", { class: "muted", text: where }) : null, eta, ctl),
+    r.kind === "结构" ? el("p", { class: "small", text: `你（${r.beatTitle}一起改）：「${r.text}」` }) : null,
+    steps.length ? el("ul", { class: "steps" }, steps.map((s, i, a) => el("li", { class: i === a.length - 1 ? "now" : "" }, el("span", { class: "num", text: s.t }), el("span", { text: s.text })))) : null);
+}
+function actionBox(b, mode) {
+  const box = el("div", { class: "act" }), hint = el("span", { class: "hint" });
+  if (mode === "review") {
+    put(box, el("div", { class: "changed" }, el("span", { class: "lbl", text: "这一版改了什么" }), b.claudeNote || "（没有说明）"));
+    const pass = el("button", { class: "btn primary", type: "button", text: "验收通过", onclick: () => signOff(b, true, null, hint) });
+    const back = el("button", { class: "btn danger", type: "button", text: ui.backOpen ? "收起" : "打回…", onclick: () => { ui.backOpen = !ui.backOpen; renderFocus(); } });
+    put(box, el("div", { class: "actions" }, pass, back, el("span", { class: "hint", text: "具体哪条依据不对，可以直接在下面改那一条。" }), hint));
+    if (ui.backOpen) {
+      const ta = noteBox(b.id, "哪里不对？说说你想要的效果。");
+      put(box, ta, el("div", { class: "actions" }, el("button", { class: "btn", type: "button", text: "确认打回", onclick: () => signOff(b, false, ta, hint) })));
+      setTimeout(() => ta.focus(), 0);
+    }
+  } else if (mode === "decide") {
+    let chosen = b.chosen || "";
+    const go = el("button", { class: "btn primary", type: "button" });
+    const ta = noteBox(b.id, "可以补一句要求，或者直接问问题（比如「为什么这样拍」）。");
+    const label = () => { go.textContent = chosen ? `按方案 ${chosen} 做` : ta.value.trim() ? "提交" : "先选一个方案或写一句"; go.disabled = !canWrite || (!chosen && !ta.value.trim()); };
+    ta.addEventListener("input", label);
+    const opts = el("div", { class: "options", role: "radiogroup", "aria-label": "可选方案" }, (b.options || []).map((o) => {
+      const input = el("input", { type: "radio", name: "opt-" + b.id, value: o.key });
+      if (chosen === o.key) input.checked = true; if (!canWrite) input.disabled = true;
+      input.addEventListener("change", () => { chosen = o.key; label(); });
+      return el("label", { class: "opt" }, input, el("span", {}, el("b", { text: `${o.key}　${o.title}` }), el("span", { class: "t", text: o.text })));
+    }));
+    go.addEventListener("click", () => submit(b, ta, box, go, hint, chosen));
+    label();
+    put(box, b.options?.length ? el("div", {}, el("span", { class: "lbl", text: "还没定的那一条：选一个方案" }), opts) : null, ta, el("div", { class: "actions" }, go, hint));
+  } else if (mode === "working") {
+    put(box, progress(b));
+    const ta = noteBox(b.id, "需要补充的话写这里，会合并进正在做的这张工单。");
+    const add = el("button", { class: "btn", type: "button", text: "补充意见", onclick: () => submit(b, ta, box, add, hint, "") });
+    put(box, ta, el("div", { class: "actions" }, add, hint));
+  } else {
+    put(box, el("div", { class: "changed" }, el("span", { class: "lbl", text: "已通过" }), b.claudeNote || ""));
+  }
+  return box;
+}
+
+// ---------------------------------------------------------------- the basis: what the picture does <- why. The director edits the WHY.
+const SRCC = { "你定的": "s-work", "参考": "s-ok", "Claude 估计": "s-wait" };
+const srcText = (it) => { const p = it.pid ? principles.find((x) => x.id === it.pid) : null; return it.src === "原理" && p ? "原理 · " + p.name : it.src + (it.note ? " · " + it.note : ""); };
+function fixer(key, ph, onGo) {
+  const hint = el("span", { class: "hint" }), ta = noteBox(key, ph);
+  const go = el("button", { class: "btn primary", type: "button", text: "按新依据重做", onclick: () => onGo(ta, go, hint) });
+  setTimeout(() => ta.focus(), 0);
+  return el("div", { class: "fix" }, ta, el("div", { class: "actions" }, go, el("button", { class: "btn", type: "button", text: "取消", onclick: () => { ui.fix = null; renderFocus(); } }), hint));
+}
+function goalRow(b) {
+  const k = "goal:" + b.id, open = ui.fix === k;
+  return el("div", { class: "goal" }, el("span", { class: "lbl", text: "目标 · 要观众感受到" }),
+    el("p", {}, b.effect || "", canWrite ? el("button", { class: "linkbtn small", type: "button", text: open ? "" : "改目标", onclick: () => { ui.fix = k; renderFocus(); } }) : null),
+    open ? fixer(k, "这一段应该让观众感受到什么？", (ta, go, hint) => fixBasis(b, "目标", { did: "这一段的目标", because: b.effect || "" }, ta, go, hint)) : null);
+}
+function basisTable(items, scope, onFix) {
+  if (!items?.length) return null;
+  return el("div", { class: "basis", role: "table" },
+    el("div", { class: "br hd", role: "row" }, el("span", { role: "columnheader", text: "画面上做了什么" }), el("span", { role: "columnheader", text: "依据（不对就改这里）" }), el("span", { role: "columnheader", text: "来自" }), el("span", {})),
+    items.map((it, i) => {
+      const k = scope + ":" + i, open = ui.fix === k;
+      return [el("div", { class: "br" + (open ? " open" : ""), role: "row" },
+        el("span", { class: "did", role: "cell", text: it.did }), el("span", { class: "bc", role: "cell", text: it.because }),
+        el("span", { role: "cell" }, el("span", { class: "pill " + (SRCC[it.src] || "s-mute"), text: srcText(it) })),
+        canWrite ? el("button", { class: "linkbtn small", type: "button", text: open ? "" : "改", "aria-label": "改这条依据", onclick: () => { ui.fix = k; renderFocus(); } }) : el("span", {})),
+        open ? fixer(k, `现在的依据是「${it.because}」。应该是什么？`, (ta, go, hint) => onFix(i, it, ta, go, hint)) : null];
+    }).flat());
+}
+/** a basis change is always a change ticket (no triage): it names the line and the new reason */
+async function fixBasis(b, which, it, ta, btn, hint) {
+  if (!db) return;
+  const text = ta.value.trim();
+  if (!text) { hint.textContent = "写一句新的依据。"; return; }
+  btn.disabled = true;
+  const f = films.find((x) => x.id === filmId), film = !b;
+  try {
+    await db.collection("requests").add({ byOwner: isOwner,  film: filmId, filmName: f?.name || "", beat: film ? "film" : b.id, beatOrder: film ? null : b.order ?? null, beatTitle: film ? "全片规则" : b.title || "",
+      text: `改依据（${which}）「${it.did}」：原来是「${it.because}」，改成「${text}」`, basis: which, chosen: "", chosenTitle: "",
+      kind: "修改", status: "排队", created: new Date().toISOString(), steps: [{ t: hhmm(), text: "改依据，已排队" }] });
+    ta.value = ""; ui.fix = null; for (const k of Object.keys(drafts)) if (k.startsWith("goal:") || k.includes(":")) delete drafts[k];
+    if (!film) await save(b.id, { status: "你已拍板" });
+    try { if (comments && (await comments.canSendToClaude()) === "available") await comments.sendToClaude({ anchor: await comments.anchorFor($("#focus")), text: `【制片台工单】${f?.name || ""} · ${film ? "全片规则" : `分场 ${b.order}「${b.title}」`}有一条依据要改，请处理队列。` }); } catch {}
+    renderAll();
+  } catch { hint.textContent = "没提交成功，请稍后再试。"; btn.disabled = false; }
+}
+
+const localTime = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : `${d.getMonth() + 1}/${d.getDate()} ${d.toTimeString().slice(0, 5)}`; };
+/** every finished round on this beat, one line each: what you said -> what came back */
+function history(id) {
+  const cur = activeReq(id), rs = requests.filter((r) => onBeat(r, id) && r !== cur).sort((a, b) => (a.created < b.created ? 1 : -1));
+  if (!rs.length) return null;
+  return el("div", {}, el("span", { class: "lbl", text: `来回记录（${rs.length}）` }), el("ol", { class: "hist" }, rs.map((r) => el("li", {},
+    el("span", { class: "num muted", text: localTime(r.created) }),
+    el("span", {}, el("b", { text: r.kind === "打回" ? "你打回：" : r.kind === "提问" ? "你问：" : r.kind === "结构" ? `你（${r.beatTitle}一起改）：` : "你：" }), [r.chosen ? `方案 ${r.chosen}` : "", r.text ? `「${r.text}」` : ""].filter(Boolean).join(" "),
+      r.answer || r.result ? el("span", { class: "muted", text: " → " + (r.answer || r.result) }) : null),
+    el("span", { class: "pill " + (REQ_PILL[r.status] || "s-mute"), text: r.status })))));
+}
+
+function mainCol(b, mode) {
+  const box = el("div", { class: "col box main" });
+  const f = films.find((x) => x.id === filmId), rules = f?.rules || [];
+  put(box, head(b), actionBox(b, mode),
+    el("div", {}, el("span", { class: "lbl", text: "这段画面的依据" }), basisTable(b.basis, b.id, (i, it, ta, go, hint) => fixBasis(b, String(i + 1), it, ta, go, hint)) || el("p", { class: "muted", text: "还没有整理依据。" }),
+      rules.length ? el("p", { class: "small muted inherit" }, `另外遵守 ${rules.length} 条全片规则（画风、配色、字幕……）。`, el("button", { class: "linkbtn small", type: "button", text: "去「整片」看和改 →", onclick: () => select("film") })) : null),
+    history(b.id),
+    b.problems?.length ? el("p", { class: "obs", text: "Claude 的观察（仅供参考）：" + b.problems.join(" ") }) : null);
+  return box;
+}
+
+// ---------------------------------------------------------------- whole film: the film-wide rules every beat inherits
+let filmVid = null;
+function filmVideo(f) {
+  if (window.BoardPlayer && compOf(f)) {
+    const c = compOf(f), key = [f.id, c.id, "all", window.BoardPlayer.version, "c"].join("|");
+    if (filmVid?.dataset.key !== key) { dropPlayer(filmVid); filmVid = livePlayer(f, null, { controls: true }); }
+    return [filmVid, el("p", { class: "mediacap", text: "实时播放当前代码（不用渲染）。改了代码会自动刷新。" })];
+  }
+  const light = lightUrl(f), full = safeUrl(f?.whole?.url);
+  if (!light) return el("div", { class: "media" });
+  if (!filmVid || filmVid.dataset.film !== f.id + light) { filmVid = el("video", { class: "media", src: light, controls: "", playsinline: "", preload: "metadata", "data-film": f.id + light }); }
+  const hd = full && full !== light && filmVid.getAttribute("src") !== full
+    ? el("button", { class: "linkbtn small", type: "button", text: "看高清原片（较大，加载慢）", onclick: () => { const t = filmVid.currentTime; filmVid.src = full; filmVid.currentTime = t; filmVid.play().catch(() => {}); renderFocus(); } }) : null;
+  return [filmVid, hd];
+}
+function filmFocus() {
+  const f = films.find((x) => x.id === filmId), c = f?.checkup;
+  const u = safeUrl(f?.whole?.url);
+  return [
+    el("div", { class: "col box see" }, filmVideo(f),
+      f?.whole?.caption ? el("p", { class: "mediacap", text: f.whole.caption }) : null),
+    el("div", { class: "col box main" }, el("div", { class: "head" }, el("h2", { text: f?.name || "" }), el("p", { class: "muted", text: f?.logline || "" })),
+      el("div", {}, el("span", { class: "lbl", text: "全片规则（每一段都遵守，改一条会重做整片）" }),
+        basisTable(f?.rules, "film", (i, it, ta, go, hint) => fixBasis(null, "全片规则 " + (i + 1), it, ta, go, hint)) || el("p", { class: "muted", text: "还没有整理全片规则。" })),
+      canWrite ? el("div", {}, el("span", { class: "lbl", text: "改整片的分场结构（加一段、删一段、调顺序……）" }), structureBox([])) : null,
+      canWrite ? flowBox() : null,
+      archived.length ? el("div", {}, el("span", { class: "lbl", text: "被替换的旧分场（留底，可以恢复）" }), el("ul", { class: "plain muted" }, archived.map((b) => el("li", { text: `${b.title}${b.replacedBy ? " → 现在的「" + (beats.find((x) => x.id === b.replacedBy)?.title || b.replacedBy) + "」" : ""}` })))) : null,
+      c?.decisions?.length ? el("div", {}, el("span", { class: "lbl", text: "全片还没定、值得你拍板的" }), el("ol", { class: "plain" }, c.decisions.map((x) => el("li", { text: x })))) : null,
+      history("film"),
+      log.length ? el("div", {}, el("span", { class: "lbl", text: "最近动态" }), el("ul", { class: "steps" }, [...log].slice(-5).reverse().map((x) => el("li", {}, el("span", { class: "num", text: (x.t || "").slice(11) }), el("span", { text: x.text || "" }))))) : null),
+  ];
+}
+
+const ordersText = (pick) => { const o = pick.map((b) => b.order).sort((a, b) => a - b);
+  return o.length > 1 && o.every((x, i) => !i || x === o[i - 1] + 1) ? `分场 ${o[0]}–${o[o.length - 1]}` : "分场 " + o.join("、"); };
+const IDEAS = ["合成一个一镜到底", "调换顺序", "删掉其中一段", "中间加一段", "拆成更多段", "几段统一换一种做法"];
+function structureBox(pick) {
+  const hint = el("span", { class: "hint" }), ta = noteBox("struct:" + (pick.map((b) => b.id).join(",") || "film"),
+    pick.length ? "这几段一起怎么改？比如：2–4 合成一个一镜到底，镜头从桌面一路推到他的脸，中间不切。" : "整片的分场结构怎么改？比如：结尾再加一段，伙计偷笑。");
+  const go = el("button", { class: "btn primary", type: "button", text: "交给 Claude", onclick: () => submitStructure(pick, ta, go, hint) });
+  return el("div", { class: "act" },
+    el("div", { class: "ideas" }, IDEAS.map((t) => el("button", { class: "chip", type: "button", text: t, onclick: () => { ta.value = (ta.value ? ta.value.replace(/\s*$/, "；") : "") + t; drafts[ta.id.slice(5)] = ta.value; ta.focus(); } }))),
+    ta, el("div", { class: "actions" }, go, hint),
+    el("p", { class: "small muted", text: "分场的数量和内容会跟着变。Claude 先写出新的分场表（每段的目标和依据），再出画面；新分场出现在上面的条里等你验收。被替换的旧分场留底，不满意说一句「恢复」就能回去。" }));
+}
+function flowBox() {
+  const hint = el("span", { class: "hint" }), ta = noteBox("flow:board", "对制片台本身或工作流程的意见，比如「验收按钮放到画面下面」「每次交付都给我推一条通知」。");
+  const go = el("button", { class: "btn", type: "button", text: "提交", onclick: async () => {
+    const text = ta.value.trim(); if (!text) { hint.textContent = "写一句。"; return; }
+    go.disabled = true;
+    try { await db.collection("requests").add({ byOwner: isOwner, film: filmId, filmName: films.find((x) => x.id === filmId)?.name || "", beat: "board", beatOrder: null, beatTitle: "制片台 / 流程",
+      text, chosen: "", chosenTitle: "", kind: "流程", status: "排队", created: new Date().toISOString(), steps: [{ t: hhmm(), text: "流程意见，已排队" }] });
+      ta.value = ""; delete drafts["flow:board"]; hint.textContent = "已排队，值班会改好后在这里交付。"; } catch { hint.textContent = "没提交成功，请稍后再试。"; }
+    go.disabled = false; } });
+  return el("div", {}, el("span", { class: "lbl", text: "对制片台或流程的意见" }), ta, el("div", { class: "actions" }, go, hint), history("board"));
+}
+function multiFocus() {
+  const pick = beats.filter((b) => ui.picked.has(b.id));
+  return [
+    el("div", { class: "col box see" }, el("span", { class: "lbl", text: pick.length ? `选中了 ${pick.length} 段` : "在上面的条里点选要一起改的分场" }),
+      el("div", { class: "pickrow" }, pick.map((b) => el("figure", {}, safeUrl(b.poster) || safeUrl(latest(b)?.url) ? el("img", { src: safeUrl(b.poster) || safeUrl(latest(b)?.url), alt: "" }) : el("div", { class: "ph" }),
+        el("figcaption", { text: `${b.order} ${b.title}` }))))),
+    el("div", { class: "col box main" }, el("h2", { text: pick.length ? ordersText(pick) + " 一起改" : "几段一起改" }),
+      pick.length ? el("div", { class: "picklist" }, pick.map((b) => el("div", {}, el("b", { text: `${b.order} ${b.title}` }), el("span", { class: "muted", text: "　目标：" + (b.effect || "") })))) : null,
+      pick.length ? structureBox(pick) : el("p", { class: "muted", text: "至少选两段；只改一段的话，直接在那一段的依据表里改更快。" })),
+  ];
+}
+/** a structure ticket: always a change (no triage); it belongs to every beat it names */
+async function submitStructure(pick, ta, btn, hint) {
+  if (!db) return;
+  const text = ta.value.trim();
+  if (!text) { hint.textContent = "写一句想怎么改。"; return; }
+  btn.disabled = true;
+  const f = films.find((x) => x.id === filmId), title = pick.length ? ordersText(pick) : "整片结构";
+  try {
+    await db.collection("requests").add({ byOwner: isOwner,  film: filmId, filmName: f?.name || "", beat: pick[0]?.id || "film", beats: pick.map((b) => b.id), beatOrder: pick[0]?.order ?? null, beatTitle: title,
+      text, chosen: "", chosenTitle: "", kind: "结构", status: "排队", created: new Date().toISOString(), steps: [{ t: hhmm(), text: "结构改动，已排队" }] });
+    ta.value = ""; delete drafts[ta.id.slice(5)];
+    try { if (comments && (await comments.canSendToClaude()) === "available") await comments.sendToClaude({ anchor: await comments.anchorFor($("#focus")), text: `【制片台工单】${f?.name || ""} · ${title}有结构改动（分场数量或内容会变），请处理队列。` }); } catch {}
+    ui.multi = false; ui.picked.clear(); select(pick[0]?.id || "film");
+  } catch { hint.textContent = "没提交成功，请稍后再试。"; btn.disabled = false; }
+}
+
+function renderFocus() {
+  const box = $("#focus"); box.replaceChildren();
+  if (ui.multi) { put(box, ...multiFocus()); return; }
+  if (sel === "film" || !beats.length) { put(box, ...filmFocus()); return; }
+  const b = beats.find((x) => x.id === sel); if (!b) { sel = pickDefault(); return renderFocus(); }
+  const mode = modeOf(b);
+  put(box, seeCol(b, mode), mainCol(b, mode));
+}
+function select(id) { sel = id; ui.backOpen = false; ui.fix = null; ui.multi = false; ui.picked.clear(); renderStrip(); renderFocus(); }
+// "typing" = a text box with something in it has the focus: then a re-render would lose the text, so it waits
+const typing = () => document.activeElement?.tagName === "TEXTAREA" && document.activeElement.value.trim() !== "";
+let renderQueued = false;
+function renderAll() { if (renderQueued) return; renderQueued = true; setTimeout(() => { renderQueued = false; renderBar(); renderStrip(); if (!typing()) renderFocus(); }, 30); }
+
+// ---------------------------------------------------------------- writes
+async function save(id, patch) {
+  if (!db || !filmId) return;
+  try { await db.doc(`films/${filmId}/beats/${id}`).update(patch); }
+  catch (e) { setStatus(e?.code === "invalid_argument" ? "你在这里只能看，不能修改。" : "没保存成功，请稍后再试。"); if (e?.code === "invalid_argument") { canWrite = false; renderFocus(); } }
+}
+async function addStep(r, text, patch = {}) { await db.doc("requests/" + r.id).update({ steps: [...(r.steps || []), { t: hhmm(), text }], ...patch }); }
+async function toChange(r) { try { await addStep(r, "转为修改，已排队", { kind: "修改", status: "排队" }); } catch { setStatus("没转成功，请稍后再试。"); } }
+
+async function triage(b, text, chosen) {
+  if (!sample) return { type: "change" };
+  const ctx = { 段落: b.title, 要观众感受到: b.effect, 做法: (b.methods || []).map((m) => m.text), 可选方案: (b.options || []).map((o) => `${o.key} ${o.title}：${o.text}`),
+    已选方案: chosen || "无", 手法库: principles.map((p) => `${p.name}：${p.what}`) };
+  const prompt = `你是一部动画短片的导演助理。下面是这部片子某一段的分场表达方案，以及导演刚写下的话。\n` +
+    `判断导演是在「提问」（想知道为什么、想听解释或建议，不要求马上改片子）还是「要修改」（要求改画面、改表演、改节奏、选定方案去做）。拿不准时算「要修改」。\n` +
+    `如果是提问，用中文回答，最多 220 字，结合手法库里的原理，具体、直接，不要客套，也不要替导演下结论。\n` +
+    `只输出 JSON：{"type":"question"或"change","answer":"提问时的回答，要修改时为空字符串"}\n\n分场方案：${JSON.stringify(ctx)}\n\n导演的话：${text}`;
+  try { const r = await sample.json(prompt, { modelTier: "default" }); return r && (r.type === "question" || r.type === "change") ? r : { type: "change" }; }
+  catch { return { type: "change" }; }
+}
+
+async function submit(b, ta, anchorEl, btn, hint, chosenKey) {
+  if (!db) return;
+  const text = ta.value.trim(), opt = (b.options || []).find((o) => o.key === chosenKey);
+  if (!text && !opt) { hint.textContent = "先选一个方案，或者写一句。"; return; }
+  btn.disabled = true;
+  const f = films.find((x) => x.id === filmId);
+  const base = { film: filmId, filmName: f?.name || "", beat: b.id, beatOrder: b.order ?? null, beatTitle: b.title || "", text, chosen: opt?.key || "", chosenTitle: opt?.title || "",
+    created: new Date().toISOString(), steps: [{ t: hhmm(), text: "已提交" }] };
+  let ref;
+  try { ref = await db.collection("requests").add({ byOwner: isOwner,  ...base, kind: text ? "待分类" : "修改", status: text ? "待分类" : "排队" }); ta.value = ""; delete drafts[b.id]; if (opt) save(b.id, { chosen: opt.key }); }
+  catch { hint.textContent = "没提交成功，请稍后再试。"; btn.disabled = false; return; }
+  let kind = "修改";
+  if (text) {
+    hint.textContent = "正在看你写的话……";
+    const t = await triage(b, text, opt ? `${opt.key} ${opt.title}` : "");
+    if (t.type === "question") { kind = "提问"; await ref.update({ kind: "提问", status: "已回答", answer: t.answer || "", steps: [...base.steps, { t: hhmm(), text: "已回答（快速回答，不改片子）" }] }); hint.textContent = "已回答，见下方。"; }
+    else await ref.update({ kind: "修改", status: "排队", steps: [...base.steps, { t: hhmm(), text: "判断为修改，已排队" }] });
+  }
+  if (kind === "修改") {
+    await save(b.id, { status: "你已拍板" });
+    try { if (comments && (await comments.canSendToClaude()) === "available") await comments.sendToClaude({ anchor: await comments.anchorFor(anchorEl), text: `【制片台工单】${f?.name || ""} · 分场 ${b.order}「${b.title}」有新的修改意见，请处理队列。` }); } catch {}
+    const nx = nextNeed(b.id); if (nx) select(nx);
+  }
+  btn.disabled = false;
+}
+
+async function signOff(b, pass, ta, hint) {
+  const r = reqsOf(b.id).find((x) => x.status === "待验收");
+  try {
+    if (pass) { if (r) await addStep(r, "你验收通过", { status: "完成" }); await save(b.id, { status: "通过" }); }
+    else {
+      const text = ta?.value.trim();
+      if (!text) { hint.textContent = "写一句哪里不对再打回。"; return; }
+      if (r) await addStep(r, "你打回了", { status: "完成" });
+      const f = films.find((x) => x.id === filmId);
+      await db.collection("requests").add({ byOwner: isOwner,  film: filmId, filmName: f?.name || "", beat: b.id, beatOrder: b.order ?? null, beatTitle: b.title || "", text, chosen: "", chosenTitle: "",
+        kind: "打回", status: "排队", created: new Date().toISOString(), steps: [{ t: hhmm(), text: "打回，已排队" }] });
+      ta.value = ""; delete drafts[b.id];
+      await save(b.id, { status: "你已拍板" });
+    }
+    const nx = nextNeed(b.id); select(nx || b.id);
+  } catch { hint.textContent = "没保存成功，请稍后再试。"; }
+}
+
+// ---------------------------------------------------------------- data
+function watchBeats() {
+  if (unsubBeats) unsubBeats();
+  beats = []; sel = null;
+  unsubBeats = db.collection(`films/${filmId}/beats`).orderBy("order").onSnapshot((s) => { const all = s.docs.map((d) => ({ id: d.id, ...d.data() })); beats = all.filter((b) => !b.archived); archived = all.filter((b) => b.archived); if (!sel) sel = pickDefault(); renderAll(); },
+    (e) => setStatus("分场数据读不到了（" + e.code + "）。"));
+}
+$("#film").addEventListener("change", (e) => { filmId = e.target.value; watchBeats(); renderAll(); });
+
+(async () => {
+  renderAll();
+  db = await claude.use("db");
+  if (!db) { setStatus("现在连不上制片台的数据（可能未登录）。"); return; }
+  comments = await claude.use("comments");
+  claude.use("sample").then((s) => { sample = s; });
+  const user = await claude.use("user");
+  if (user && (await user.can("data.write")) === false) canWrite = false;
+  try { if (user?.isOwner) isOwner = (await user.isOwner()) !== false; } catch {}
+  const timer = setTimeout(() => setStatus("数据还没连上，可能是网络问题，稍后会自动刷新。"), 10000);
+  db.collection("films").orderBy("order").onSnapshot((s) => {
+    films = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (!s.metadata.fromCache) { clearTimeout(timer); setStatus(films.length ? "" : "还没有片子。"); }
+    if (!filmId && films.length) { filmId = films[0].id; watchBeats(); }
+    renderAll();
+  }, (e) => { clearTimeout(timer); setStatus("片子列表读不到了（" + e.code + "）。"); });
+  db.collection("principles").orderBy("order").onSnapshot((s) => { principles = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); }, () => {});
+  db.doc("activity/log").onSnapshot((d) => { log = d.exists ? (d.data().items || []) : []; renderAll(); }, () => {});
+  db.collection("requests").orderBy("created", "desc").limit(300).onSnapshot((s) => { requests = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); }, () => {});
+  db.collection("confirms").orderBy("created", "desc").limit(50).onSnapshot((s) => { confirms = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderConfirms(); }, () => {});
+  db.doc("agent/status").onSnapshot((d) => { agent = d.exists ? d.data() : null; renderAll(); }, () => {});
+  setInterval(renderBar, 60000);
+})();
+</script>
+
+</body></html>
